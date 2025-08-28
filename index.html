@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أزرار تفاعلية</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+            direction: rtl;
+        }
+
+        .container {
+            text-align: center;
+        }
+
+        .reaction {
+            margin: 10px;
+            display: inline-block;
+        }
+
+        .reaction-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #007bff;
+            color: white;
+            transition: background-color 0.3s;
+        }
+
+        .reaction-btn:hover {
+            background-color: #0056b3;
+        }
+
+        .reaction-btn:active {
+            background-color: #003d80;
+        }
+
+        .reaction-btn.selected {
+            background-color: #28a745; /* لون الزر المختار */
+        }
+
+        .counter {
+            display: block;
+            margin-top: 5px;
+            font-size: 14px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="reaction">
+            <button class="reaction-btn" data-type="like">👍 إعجاب</button>
+            <span class="counter" id="like-count">0</span>
+        </div>
+        <div class="reaction">
+            <button class="reaction-btn" data-type="heart">❤️ قلب</button>
+            <span class="counter" id="heart-count">0</span>
+        </div>
+        <div class="reaction">
+            <button class="reaction-btn" data-type="angry">😣 غضب</button>
+            <span class="counter" id="angry-count">0</span>
+        </div>
+    </div>
+
+    <script>
+        // إنشاء معرف عشوائي للمستخدم إذا ما كان موجود
+        let userId = localStorage.getItem('userId');
+        if (!userId) {
+            userId = 'user-' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('userId', userId);
+        }
+
+        // تهيئة العدادات الكلية من localStorage
+        let counters = JSON.parse(localStorage.getItem('counters')) || {
+            like: 0,
+            heart: 0,
+            angry: 0
+        };
+
+        // تهيئة اختيارات المستخدمين من localStorage
+        let userChoices = JSON.parse(localStorage.getItem('userChoices')) || {};
+
+        // تحديث العرض
+        function updateCounter(type) {
+            document.getElementById(`${type}-count`).textContent = counters[type];
+        }
+
+        // تحديث localStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('counters', JSON.stringify(counters));
+            localStorage.setItem('userChoices', JSON.stringify(userChoices));
+        }
+
+        // تحديث حالة الأزرار
+        function updateButtonStates() {
+            document.querySelectorAll('.reaction-btn').forEach(button => {
+                const type = button.getAttribute('data-type');
+                if (userChoices[userId] === type) {
+                    button.classList.add('selected');
+                } else {
+                    button.classList.remove('selected');
+                }
+            });
+        }
+
+        // تحديث العدادات وحالة الأزرار عند التحميل
+        window.onload = () => {
+            updateCounter('like');
+            updateCounter('heart');
+            updateCounter('angry');
+            updateButtonStates();
+        };
+
+        // إضافة مستمع للأحداث للأزرار
+        document.querySelectorAll('.reaction-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                const type = button.getAttribute('data-type');
+
+                // إذا المستخدم ضغط على نفس الزر المختار، ما يصير شي
+                if (userChoices[userId] === type) {
+                    return;
+                }
+
+                // إذا كان عنده اختيار سابق، ننقص العداد الخاص به
+                if (userChoices[userId]) {
+                    counters[userChoices[userId]]--;
+                    updateCounter(userChoices[userId]);
+                }
+
+                // تحديث الاختيار الجديد وزيادة العداد
+                userChoices[userId] = type;
+                counters[type]++;
+                updateCounter(type);
+
+                // تحديث حالة الأزرار
+                updateButtonStates();
+
+                // حفظ التغييرات في localStorage
+                saveToLocalStorage();
+            });
+        });
+    </script>
+</body>
+</html>
